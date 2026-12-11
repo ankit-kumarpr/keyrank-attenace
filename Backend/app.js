@@ -46,7 +46,7 @@ app.use(
 );
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
+    ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim().replace(/\/+$/, ""))
     : ["http://localhost:3000", "http://localhost:5173"]
 ).filter(Boolean);
 
