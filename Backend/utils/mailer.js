@@ -26,6 +26,10 @@ const createTransport = () => {
         host: process.env.SMTP_HOST,
         port,
         secure: port === 465,
+        // Render free plans often stall on outbound SMTP; fail fast instead of hanging employee create
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 12000,
         auth: {
             user: smtpUser(),
             pass: smtpPass(),
