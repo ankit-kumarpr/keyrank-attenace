@@ -242,23 +242,11 @@ const createEmployee = async (req, res, next) => {
                 responsibility: duty,
             });
 
-            let emailSent = false;
-            try {
-                const mail = await sendEmployeeWelcome({ name, email, employeeId, phone });
-                emailSent = mail.sent;
-                if (!emailSent) {
-                    console.error("Welcome email skipped:", mail.reason);
-                }
-            } catch (mailError) {
-                console.error("Welcome email failed:", mailError.message);
-            }
-
+            // Reply first so a slow/blocked SMTP (common on Render) never freezes employee create
             res.status(201).json({
                 success: true,
-                emailSent,
-                message: emailSent
-                    ? "Employee created and welcome email sent"
-                    : "Employee created, but the welcome email could not be sent",
+                emailSent: false,
+                message: "Employee created. Welcome email is being sent in the background.",
                 data: {
                     id: newEmployee._id,
                     employeeId: newEmployee.employeeId,
@@ -273,6 +261,15 @@ const createEmployee = async (req, res, next) => {
                     documents: newEmployee.documents,
                 },
             });
+
+            sendEmployeeWelcome({ name, email, employeeId, phone })
+                .then((mail) => {
+                    if (!mail.sent) console.error("Welcome email skipped:", mail.reason);
+                })
+                .catch((mailError) => {
+                    console.error("Welcome email failed:", mailError.message);
+                });
+            return;
         } catch (error) {
             await Promise.all(documents.map((doc) => destroyCloudinaryFile(doc.publicId, doc.resourceType)));
             if (profilePhoto?.publicId) await destroyCloudinaryFile(profilePhoto.publicId);
